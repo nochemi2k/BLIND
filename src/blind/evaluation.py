@@ -207,6 +207,12 @@ def build_eval_dataset(
     return EvaluationDataset(base_dataset)
 
 
+def before_eos(seq: typing.List[int], eos_id: int) -> typing.List[int]:
+    """Tokens up to the first EOS: a sequence that finished goes on being decoded while others in the
+    batch have not, and a model trained without a loss on padding emits arbitrary tokens there."""
+    return seq[: seq.index(eos_id)] if eos_id in seq else seq
+
+
 @torch.inference_mode
 def generate_batch(
     model: Transformer,
@@ -249,7 +255,7 @@ def generate_batch(
 
     idxs_list = []
     for seq in idxs.cpu().numpy().tolist():
-        filtered = [tok for tok in seq if tok not in system_tokens]
+        filtered = [tok for tok in before_eos(seq[1:], tokenizer.eos_id()) if tok not in system_tokens]
         idxs_list.append(filtered)
 
     smiles_list = tokenizer.decode(idxs_list)

@@ -13,6 +13,7 @@ from rdkit import Chem, RDLogger
 from .models.transformer import Transformer
 from .training import NMRDataset, build_model, load_multiplicity_codes, process_data, move_to_device
 from .evaluation import (
+    before_eos,
     EvaluationDataset,
     collate_eval,
     build_eval_dataset,
@@ -159,7 +160,7 @@ def generate_with_sampling(
             end_idx = start_idx + num_samples
             
             for seq, score in zip(idxs_list[start_idx:end_idx], log_probs_list[start_idx:end_idx]):
-                filtered = [tok for tok in seq if tok not in system_tokens]
+                filtered = [tok for tok in before_eos(seq[1:], tokenizer.eos_id()) if tok not in system_tokens]
                 if not filtered:
                     continue
                 decoded = tokenizer.decode([filtered])
@@ -265,7 +266,7 @@ def generate_with_sampling(
                 log_probs_list = log_probs_sum.cpu().numpy().tolist()
                 
                 for seq, score in zip(idxs_list, log_probs_list):
-                    filtered = [tok for tok in seq if tok not in system_tokens]
+                    filtered = [tok for tok in before_eos(seq[1:], tokenizer.eos_id()) if tok not in system_tokens]
                     if not filtered:
                         continue
                     decoded = tokenizer.decode([filtered])
